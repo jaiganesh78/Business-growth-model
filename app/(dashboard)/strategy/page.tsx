@@ -1,8 +1,11 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/components/AuthProvider';
+import { apiClient } from '@/components/apiClient';
 
 export default function StrategyWorkspacePage() {
-  const [businessId, setBusinessId] = useState<string>('default-biz-id');
+  const { business } = useAuth();
+  const businessId = business?.id || 'default-biz-id';
   const [readiness, setReadiness] = useState<any>(null);
   const [session, setSession] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
@@ -13,29 +16,27 @@ export default function StrategyWorkspacePage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
+    if (businessId === 'default-biz-id') return;
     // Attempt to load default business or setup mocks
     async function loadData() {
       try {
         setLoading(true);
         // Load readiness first
-        const rRes = await fetch(`/api/growth/readiness/${businessId}/strategy-engine`);
-        if (rRes.ok) {
-          const rJson = await rRes.json();
-          setReadiness(rJson.data);
+        const rRes = await apiClient.get(`/growth/readiness/${businessId}/strategy-engine`);
+        if (rRes.success && rRes.data) {
+          setReadiness(rRes.data);
         }
 
         // Load latest session if any
-        const sRes = await fetch(`/api/strategy/session/${businessId}`);
-        if (sRes.ok) {
-          const sJson = await sRes.json();
-          setSession(sJson.data);
+        const sRes = await apiClient.get(`/strategy/session/${businessId}`);
+        if (sRes.success && sRes.data) {
+          setSession(sRes.data);
         }
 
         // Load decision history
-        const hRes = await fetch(`/api/strategy/history/${businessId}`);
-        if (hRes.ok) {
-          const hJson = await hRes.json();
-          setHistory(hJson.data);
+        const hRes = await apiClient.get(`/strategy/history/${businessId}`);
+        if (hRes.success && hRes.data) {
+          setHistory(hRes.data);
         }
       } catch (err) {
         console.warn('Failed to fetch strategy workspace APIs. Entering mock dashboard mode.');
@@ -176,17 +177,12 @@ export default function StrategyWorkspacePage() {
   const handleGenerate = async () => {
     try {
       setGenerating(true);
-      const res = await fetch('/api/strategy/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setSession(json.data);
+      const res = await apiClient.post('/strategy/generate', { businessId });
+      if (res.success && res.data) {
+        setSession(res.data);
         showToast('Strategic Strategy generated successfully!');
       } else {
-        showToast('Generation failed. Please try again.');
+        showToast(res.error?.message || 'Generation failed. Please try again.');
       }
     } catch {
       showToast('API issue detected. Kept mock data workspace active.');
@@ -197,12 +193,8 @@ export default function StrategyWorkspacePage() {
 
   const handleReviewAction = async (recommendationId: string, action: 'ACCEPT' | 'REJECT' | 'REGENERATE') => {
     try {
-      const res = await fetch('/api/strategy/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId, recommendationId, action, feedbackText })
-      });
-      if (res.ok) {
+      const res = await apiClient.post('/strategy/feedback', { businessId, recommendationId, action, feedbackText });
+      if (res.success) {
         showToast(`Strategy successfully marked as ${action}!`);
         // Update local session status
         if (session) {

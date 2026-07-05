@@ -242,21 +242,102 @@ export class GroqProvider implements AIProvider {
   }
 }
 
+export class LoggingAIProvider implements AIProvider {
+  constructor(private delegate: AIProvider) {}
+
+  get name() {
+    return this.delegate.name;
+  }
+
+  async generateChatCompletion(messages: ChatMessage[], temperature?: number): Promise<string> {
+    const start = Date.now();
+    let success = false;
+    let retries = 0;
+    const maxRetries = 2;
+    let lastError: any = null;
+    let completion = '';
+
+    while (retries <= maxRetries) {
+      try {
+        completion = await this.delegate.generateChatCompletion(messages, temperature);
+        success = true;
+        break;
+      } catch (err) {
+        lastError = err;
+        retries++;
+        console.warn(`[AIProviderLogger] Attempt ${retries} failed for provider ${this.delegate.name}. Retrying...`);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+
+    const latency = Date.now() - start;
+
+    if (!success) {
+      console.error(`[AIProviderLogger] Execution failed for provider ${this.delegate.name}:`, lastError);
+      throw lastError;
+    }
+
+    // Estimate token counts based on text length for structured logging
+    const promptChars = messages.reduce((acc, m) => acc + m.content.length, 0);
+    const promptTokens = Math.ceil(promptChars / 4);
+    const completionTokens = Math.ceil(completion.length / 4);
+    const totalTokens = promptTokens + completionTokens;
+
+    // Estimate cost: e.g. for Llama 3 70B: $0.59 / M input, $0.79 / M output
+    const estimatedCost = (promptTokens * 0.59 + completionTokens * 0.79) / 1000000;
+
+    console.info(JSON.stringify({
+      logType: 'AI_CALL',
+      provider: this.delegate.name,
+      model: (this.delegate as any).model || 'default-model',
+      endpoint: (this.delegate as any).endpoint || 'cloud-api-endpoint',
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      latencyMs: latency,
+      estimatedCost: parseFloat(estimatedCost.toFixed(6)),
+      status: 'Success',
+      retryCount: retries,
+      timestamp: new Date().toISOString()
+    }));
+
+    return completion;
+  }
+
+  async extractStructuredData(text: string, schemaDescription: string): Promise<any> {
+    const start = Date.now();
+    let data: any = null;
+    try {
+      data = await this.delegate.extractStructuredData(text, schemaDescription);
+      return data;
+    } finally {
+      const latency = Date.now() - start;
+      console.info(JSON.stringify({
+        logType: 'AI_STRUCTURED_EXTRACT',
+        provider: this.delegate.name,
+        latencyMs: latency,
+        timestamp: new Date().toISOString()
+      }));
+    }
+  }
+}
+
 export class AIProviderFactory {
   static getProvider(): AIProvider {
-    if (process.env.GROQ_API_KEY) {
-      console.log('[AIProviderFactory] Using Groq provider.');
-      return new GroqProvider();
-    }
-    if (process.env.GEMINI_API_KEY) {
-      console.log('[AIProviderFactory] Using Gemini provider.');
-      return new GeminiProvider();
-    }
+    let provider: AIProvider;
     if (process.env.LOCAL_LLM_ENDPOINT) {
-      console.log('[AIProviderFactory] Using LocalLLM provider.');
-      return new LocalLLMProvider();
+      console.log('[AIProviderFactory] Selected LocalLLM provider.');
+      provider = new LocalLLMProvider();
+    } else if (process.env.GROQ_API_KEY) {
+      console.log('[AIProviderFactory] Selected Groq provider.');
+      provider = new GroqProvider();
+    } else if (process.env.GEMINI_API_KEY) {
+      console.log('[AIProviderFactory] Selected Gemini provider.');
+      provider = new GeminiProvider();
+    } else {
+      console.warn('[AIProviderFactory] No AI provider configured — using MockAI.');
+      provider = new MockAIProvider();
     }
-    console.warn('[AIProviderFactory] No AI provider configured — using MockAI.');
-    return new MockAIProvider();
+    return new LoggingAIProvider(provider);
   }
 }

@@ -1,8 +1,11 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/components/AuthProvider';
+import { apiClient } from '@/components/apiClient';
 
 export default function SalesWorkspacePage() {
-  const [businessId, setBusinessId] = useState<string>('default-biz-id');
+  const { business } = useAuth();
+  const businessId = business?.id || 'default-biz-id';
   const [readiness, setReadiness] = useState<any>(null);
   const [session, setSession] = useState<any>(null);
   const [revIntel, setRevIntel] = useState<any>(null);
@@ -13,28 +16,26 @@ export default function SalesWorkspacePage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
+    if (businessId === 'default-biz-id') return;
     async function loadData() {
       try {
         setLoading(true);
         // Load readiness
-        const rRes = await fetch(`/api/growth/readiness/${businessId}/sales-engine`);
-        if (rRes.ok) {
-          const rJson = await rRes.json();
-          setReadiness(rJson.data);
+        const rRes = await apiClient.get(`/growth/readiness/${businessId}/sales-engine`);
+        if (rRes.success && rRes.data) {
+          setReadiness(rRes.data);
         }
 
         // Load latest session history
-        const sRes = await fetch(`/api/sales/revenue-intelligence/${businessId}`);
-        if (sRes.ok) {
-          const sJson = await sRes.json();
-          setRevIntel(sJson);
+        const sRes = await apiClient.get(`/sales/revenue-intelligence/${businessId}`);
+        if (sRes.success && sRes.data) {
+          setRevIntel(sRes.data);
         }
 
         // Load latest sales session details
-        const sessionHistoryRes = await fetch(`/api/sales/sessions/latest?businessId=${businessId}`);
-        if (sessionHistoryRes.ok) {
-          const sessJson = await sessionHistoryRes.json();
-          setSession(sessJson.session);
+        const sessionHistoryRes = await apiClient.get(`/sales/sessions/latest?businessId=${businessId}`);
+        if (sessionHistoryRes.success && sessionHistoryRes.data?.session) {
+          setSession(sessionHistoryRes.data.session);
         }
       } catch (err) {
         console.warn('Failed to fetch sales workspace APIs. Entering mock dashboard mode.');
@@ -255,25 +256,20 @@ export default function SalesWorkspacePage() {
     setGenerating(true);
     showToast('Running Master Sales Graph. Chief Revenue Officer deal structure evaluations started...');
     try {
-      const res = await fetch(`/api/sales/run/${businessId}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' }
-      });
-      if (res.ok) {
-        const json = await res.json();
+      const res = await apiClient.post(`/sales/run/${businessId}`);
+      if (res.success && res.data) {
+        const json = res.data;
         // Load session
-        const sRes = await fetch(`/api/sales/sessions/${json.sessionId}`);
-        if (sRes.ok) {
-          const sJson = await sRes.json();
-          setSession(sJson.session);
+        const sRes = await apiClient.get(`/sales/sessions/${json.sessionId}`);
+        if (sRes.success && sRes.data?.session) {
+          setSession(sRes.data.session);
           showToast('Sales engine analysis completed successfully.');
         }
 
         // Load revenue intelligence
-        const riRes = await fetch(`/api/sales/revenue-intelligence/${businessId}`);
-        if (riRes.ok) {
-          const riJson = await riRes.json();
-          setRevIntel(riJson);
+        const riRes = await apiClient.get(`/sales/revenue-intelligence/${businessId}`);
+        if (riRes.success && riRes.data) {
+          setRevIntel(riRes.data);
         }
       } else {
         throw new Error('API failed');
@@ -292,22 +288,17 @@ export default function SalesWorkspacePage() {
   const handleAction = async (action: 'ACCEPT' | 'REJECT') => {
     if (!session) return;
     try {
-      const res = await fetch(`/api/sales/feedback/${session.id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          businessId,
-          action,
-          feedbackText
-        })
+      const res = await apiClient.post(`/sales/feedback/${session.id}`, {
+        businessId,
+        action,
+        feedbackText
       });
-      if (res.ok) {
+      if (res.success) {
         showToast(`Sales recommendation strategy ${action === 'ACCEPT' ? 'approved & synced to AI Operating Context' : 'rejected'}`);
         // Reload session
-        const sRes = await fetch(`/api/sales/sessions/${session.id}`);
-        if (sRes.ok) {
-          const sJson = await sRes.json();
-          setSession(sJson.session);
+        const sRes = await apiClient.get(`/sales/sessions/${session.id}`);
+        if (sRes.success && sRes.data?.session) {
+          setSession(sRes.data.session);
         }
       } else {
         throw new Error('API failed');

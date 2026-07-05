@@ -1,19 +1,23 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { 
-  Building2, 
+  ShieldCheck, 
   Check, 
   X, 
   Loader2, 
   Sparkles, 
-  HelpCircle,
-  Database,
-  ArrowRight,
-  ShieldCheck,
-  Eye,
-  AlertCircle
+  ArrowRight, 
+  ArrowLeft,
+  AlertCircle,
+  FileText,
+  Activity,
+  Briefcase
 } from 'lucide-react';
+import { useAuth } from '@/components/AuthProvider';
+import { apiClient } from '@/components/apiClient';
 
 interface Candidate {
   id: string;
@@ -25,7 +29,8 @@ interface Candidate {
   status: 'PENDING_REVIEW' | 'ACCEPTED' | 'REJECTED';
 }
 
-export default function ReviewPage() {
+export default function ExecutiveReviewPage() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [businessId, setBusinessId] = useState<string>('');
   const [candidates, setCandidates] = useState<Candidate[]>([]);
@@ -39,21 +44,15 @@ export default function ReviewPage() {
   const initReview = async () => {
     setLoading(true);
     try {
-      const sessionRes = await fetch('/api/discovery/chat/session');
-      if (sessionRes.ok) {
-        const sessionData = await sessionRes.json();
-        if (sessionData.success) {
-          const bizId = sessionData.data.businessId;
-          setBusinessId(bizId);
-          
-          // Fetch pending candidates
-          const candidatesRes = await fetch(`/api/acquisition/review/${bizId}`);
-          if (candidatesRes.ok) {
-            const candidatesData = await candidatesRes.json();
-            if (candidatesData.success) {
-              setCandidates(candidatesData.data || []);
-            }
-          }
+      const sessionRes = await apiClient.get('/discovery/chat/session');
+      if (sessionRes.success && sessionRes.data) {
+        const bizId = sessionRes.data.businessId;
+        setBusinessId(bizId);
+        
+        // Fetch pending candidates
+        const candidatesRes = await apiClient.get(`/acquisition/review/${bizId}`);
+        if (candidatesRes.success && candidatesRes.data) {
+          setCandidates(candidatesRes.data || []);
         }
       }
     } catch (err) {
@@ -65,13 +64,8 @@ export default function ReviewPage() {
 
   const handleAction = async (candidateId: string, action: 'ACCEPT' | 'REJECT', editedValue?: string) => {
     try {
-      const res = await fetch('/api/acquisition/review/action', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ candidateId, action, editedValue })
-      });
-      if (res.ok) {
-        // Update local candidates state
+      const res = await apiClient.post('/acquisition/review/action', { candidateId, action, editedValue });
+      if (res.success) {
         setCandidates(prev => prev.map(c => {
           if (c.id === candidateId) {
             return { 
@@ -92,26 +86,20 @@ export default function ReviewPage() {
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const res = await fetch('/api/discovery/chat/approve', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId })
-      });
+      const res = await apiClient.post('/discovery/chat/approve', { businessId });
 
-      if (res.ok) {
-        const data = await res.json();
-        if (data.success && data.data.jobs) {
-          localStorage.setItem('titanforge_onboarding_jobs', JSON.stringify(data.data.jobs));
+      if (res.success && res.data) {
+        const data = res.data;
+        if (data.jobs) {
+          localStorage.setItem('titanforge_onboarding_jobs', JSON.stringify(data.jobs));
         }
-        window.location.href = '/onboarding/completion';
+        router.push('/onboarding/completion');
       } else {
-        const data = await res.json();
-        setErrorMsg(data.message || 'Failed to build Growth Digital Twin.');
+        setErrorMsg(res.error?.message || 'Failed to freeze context package.');
         setSubmitting(false);
       }
-    } catch (err) {
-      console.error('Error approving onboarding summary:', err);
-      setErrorMsg('Network error. Please try again.');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Network issue compiling twin.');
       setSubmitting(false);
     }
   };
@@ -120,7 +108,7 @@ export default function ReviewPage() {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center space-y-4">
         <Loader2 className="h-10 w-10 text-indigo-500 animate-spin" />
-        <p className="text-xs text-slate-400 font-medium">Loading Executive Review Panel...</p>
+        <p className="text-xs text-slate-400 font-medium">Formulating Executive Audit logs...</p>
       </div>
     );
   }
@@ -128,42 +116,65 @@ export default function ReviewPage() {
   const pendingCount = candidates.filter(c => c.status === 'PENDING_REVIEW').length;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col p-4 md:p-8 max-w-5xl mx-auto space-y-6">
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col p-6 md:p-12 max-w-5xl mx-auto space-y-8 font-sans selection:bg-indigo-500/30">
       
+      {/* Navigation Headers */}
+      <div className="flex justify-between items-center shrink-0 pb-4 border-b border-white/5">
+        <button 
+          onClick={() => router.push('/onboarding')}
+          className="flex items-center gap-2 text-xs text-slate-400 hover:text-white transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Resume Discovery</span>
+        </button>
+        <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">v1 Context freeze</span>
+      </div>
+
       {/* Review Header Banner */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-6 border-b border-white/10">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-6 w-6 text-indigo-400" />
-            <h1 className="text-xl font-extrabold tracking-tight text-white uppercase">Executive Business Review</h1>
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-6 border-b border-white/5">
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="h-6 w-6 text-indigo-400 animate-pulse" />
+            <h1 className="text-2xl font-black tracking-tight text-white uppercase">Executive Business Review</h1>
           </div>
-          <p className="text-slate-400 text-xs">Verify and audit extracted information before compiling your Growth Digital Twin.</p>
+          <p className="text-slate-400 text-xs">Verify and audit extracted information before compiling your approved Growth Digital Twin snapshot.</p>
         </div>
 
         <button 
           onClick={handleConfirmAndBuild}
           disabled={submitting || pendingCount > 0}
-          className="px-6 py-3 text-xs bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-900/60 disabled:text-slate-500 rounded-xl font-bold flex items-center gap-2 active:scale-95 transition-all text-white border border-indigo-500/30"
+          className="px-6 py-3.5 bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-900/50 disabled:text-slate-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 active:scale-95 transition-all shadow-lg shadow-indigo-600/10 border border-indigo-500/20"
         >
           {submitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin text-white" />
-              <span>Building Growth Twin...</span>
+              <span>Freezing Twin Snapshot v1...</span>
             </>
           ) : (
             <>
-              <span>Confirm & Build Digital Twin</span>
+              <span>Approve & Build Twin v1</span>
               <ArrowRight className="h-4 w-4" />
             </>
           )}
         </button>
       </div>
 
+      {/* AI Summary Statement */}
+      <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-5 space-y-4">
+        <div className="flex items-center gap-2 text-indigo-400">
+          <Sparkles className="h-4 w-4" />
+          <span className="text-xs font-bold uppercase tracking-wider">AI Consultant Executive Summary</span>
+        </div>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          "Based on our active discovery session, we have constructed a B2B SaaS model structure with an expected average ticket size of $175. We have crawled and indexed pricing elements from your website and matched target marketing campaigns. Let's confirm these facts below before syncing to vector embeddings."
+        </p>
+      </div>
+
       {pendingCount > 0 && (
         <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex items-start gap-3">
           <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-          <div className="text-xs text-amber-200">
-            <span className="font-bold">Attention Required:</span> You have <span className="font-bold font-mono">{pendingCount}</span> unreviewed candidates. Please accept or reject all candidates before compiling your Digital Twin.
+          <div className="text-xs text-amber-300">
+            <span className="font-bold">Fact Audit Pending:</span> You have <span className="font-bold font-mono">{pendingCount}</span> unreviewed candidates. Please accept or reject all extracted values to finalize configuration.
           </div>
         </div>
       )}
@@ -185,16 +196,16 @@ export default function ReviewPage() {
                   ? 'bg-emerald-500/5 border-emerald-500/20' 
                   : candidate.status === 'REJECTED' 
                   ? 'bg-rose-500/5 border-rose-500/10 opacity-60' 
-                  : 'bg-slate-900/50 border-white/10 hover:border-white/20'
+                  : 'bg-slate-900/50 border-white/5 hover:border-white/10'
               }`}
             >
               {/* Candidate Info */}
-              <div className="space-y-2 flex-1">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-[10px] font-mono bg-white/5 px-2 py-0.5 rounded text-indigo-300 font-bold uppercase">
+              <div className="space-y-2.5 flex-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[9px] font-mono bg-white/5 border border-white/10 px-2 py-0.5 rounded text-indigo-300 font-bold uppercase">
                     {candidate.fieldPath}
                   </span>
-                  <span className="text-[9px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-semibold uppercase tracking-wider">
+                  <span className="text-[8px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-semibold uppercase tracking-wider">
                     {candidate.sourceType}
                   </span>
                   <span className="text-[10px] text-slate-500 font-mono">
@@ -212,7 +223,7 @@ export default function ReviewPage() {
                     }
                   }}
                   disabled={candidate.status === 'REJECTED'}
-                  className="bg-transparent border-b border-transparent focus:border-indigo-500 font-bold text-sm text-slate-200 focus:outline-none w-full max-w-lg transition-colors py-0.5"
+                  className="bg-transparent border-b border-transparent focus:border-indigo-500 font-bold text-sm text-slate-200 focus:outline-none w-full max-w-lg transition-colors py-0.5 font-mono"
                 />
               </div>
 
@@ -237,7 +248,7 @@ export default function ReviewPage() {
                   className={`p-2.5 rounded-lg border transition-all flex items-center justify-center ${
                     candidate.status === 'REJECTED' 
                       ? 'bg-rose-600 border-rose-500 text-white' 
-                      : 'bg-white/5 border-white/10 hover:bg-rose-500/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-400'
+                      : 'bg-white/5 border-white/10 hover:bg-rose-500/10 hover:border-rose-500/30 text-slate-400 hover:text-rose-450'
                   }`}
                   title="Reject candidate suggestion"
                 >

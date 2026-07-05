@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { authService } from '../services/authService';
 import { registerSchema, loginSchema } from '../validators/authValidators';
 import { AppError } from '../middleware/errorMiddleware';
+import { userRepository } from '../repositories/userRepository';
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -186,10 +187,15 @@ export class AuthController {
       if (!req.user) {
         throw new AppError('Not authenticated', 401, 'UNAUTHORIZED');
       }
+      const user = await userRepository.findById(req.user.userId);
+      if (!user) {
+        throw new AppError('User not found', 404, 'NOT_FOUND');
+      }
+      const { passwordHash, ...userWithoutPassword } = user;
       res.status(200).json({
         success: true,
         data: {
-          user: req.user,
+          user: userWithoutPassword,
         },
         correlationId: req.correlationId,
       });

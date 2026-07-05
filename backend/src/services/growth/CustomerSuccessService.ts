@@ -18,10 +18,19 @@ export class CustomerSuccessService {
         // Resolve lead profile if available to link
         const lead = await prisma.leadProfile.findFirst({ where: { businessId } });
         
+        // Create initial setup session to satisfy the CustomerSuccessSession relation
+        const setupSession = await prisma.customerSuccessSession.create({
+          data: {
+            businessId,
+            status: 'INITIAL_BOOTSTRAP',
+            contextVersion: 1
+          }
+        });
+
         activeTwin = await prisma.customerDigitalTwin.create({
           data: {
             businessId,
-            sessionId: 'initial-setup-session',
+            sessionId: setupSession.id,
             name: lead ? lead.companyName : 'Global Logistics Ltd',
             leadProfileId: lead ? lead.id : undefined,
             profileData: JSON.stringify({ segment: 'Enterprise SaaS', tier: 'Gold' }),

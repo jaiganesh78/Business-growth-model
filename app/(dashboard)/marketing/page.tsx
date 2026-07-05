@@ -1,8 +1,11 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/components/AuthProvider';
+import { apiClient } from '@/components/apiClient';
 
 export default function MarketingWorkspacePage() {
-  const [businessId, setBusinessId] = useState<string>('default-biz-id');
+  const { business } = useAuth();
+  const businessId = business?.id || 'default-biz-id';
   const [readiness, setReadiness] = useState<any>(null);
   const [session, setSession] = useState<any>(null);
   const [history, setHistory] = useState<any[]>([]);
@@ -13,28 +16,26 @@ export default function MarketingWorkspacePage() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
+    if (businessId === 'default-biz-id') return;
     async function loadData() {
       try {
         setLoading(true);
         // Load readiness first
-        const rRes = await fetch(`/api/growth/readiness/${businessId}/marketing-engine`);
-        if (rRes.ok) {
-          const rJson = await rRes.json();
-          setReadiness(rJson.data);
+        const rRes = await apiClient.get(`/growth/readiness/${businessId}/marketing-engine`);
+        if (rRes.success && rRes.data) {
+          setReadiness(rRes.data);
         }
 
         // Load latest session if any
-        const sRes = await fetch(`/api/marketing/session/${businessId}`);
-        if (sRes.ok) {
-          const sJson = await sRes.json();
-          setSession(sJson.data);
+        const sRes = await apiClient.get(`/marketing/session/${businessId}`);
+        if (sRes.success && sRes.data) {
+          setSession(sRes.data);
         }
 
         // Load history logs
-        const hRes = await fetch(`/api/marketing/history/${businessId}`);
-        if (hRes.ok) {
-          const hJson = await hRes.json();
-          setHistory(hJson.data);
+        const hRes = await apiClient.get(`/marketing/history/${businessId}`);
+        if (hRes.success && hRes.data) {
+          setHistory(hRes.data);
         }
       } catch (err) {
         console.warn('Failed to fetch marketing workspace APIs. Entering mock dashboard mode.');
@@ -271,17 +272,12 @@ export default function MarketingWorkspacePage() {
   const handleGenerate = async () => {
     try {
       setGenerating(true);
-      const res = await fetch('/api/marketing/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId })
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setSession(json.data);
+      const res = await apiClient.post('/marketing/generate', { businessId });
+      if (res.success && res.data) {
+        setSession(res.data);
         showToast('CMO Marketing Strategy generated successfully!');
       } else {
-        showToast('Generation failed. Keep using mockup view.');
+        showToast(res.error?.message || 'Generation failed. Keep using mockup view.');
       }
     } catch {
       showToast('API issue detected. Kept mock data active.');
@@ -292,12 +288,8 @@ export default function MarketingWorkspacePage() {
 
   const handleReviewAction = async (campaignId: string, action: 'ACCEPT' | 'REJECT' | 'REGENERATE') => {
     try {
-      const res = await fetch('/api/marketing/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ businessId, campaignId, action, feedbackText })
-      });
-      if (res.ok) {
+      const res = await apiClient.post('/marketing/feedback', { businessId, campaignId, action, feedbackText });
+      if (res.success) {
         showToast(`Campaign successfully marked as ${action}!`);
       }
     } catch {

@@ -1,243 +1,149 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { CheckCircle2, Key, Mail, Target } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, Cpu, Target, Layers, Compass, HelpCircle } from 'lucide-react';
 
-export default function RootLoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) {
-      setError('Please enter both email and password.');
-      return;
-    }
-
-    setIsLoading(true);
-    setError('');
-
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email, password }),
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.success) {
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('accessToken', data.data.accessToken);
-          localStorage.setItem('user', JSON.stringify(data.data.user));
-        }
-        router.push('/dashboard');
-      } else {
-        setError(data.message || 'Invalid email or password. Please try again.');
-      }
-    } catch (err) {
-      setError('Unable to connect to the server. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-
+export default function LandingPage() {
   return (
-    <div className="min-h-screen w-full flex bg-[#f8fafc] font-sans antialiased">
-      
-      {/* LEFT COLUMN: BRANDING & SAFEGUARDS (Desktop Only) */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative z-10 border-r border-white/5 bg-gradient-to-br from-[#1F4068] via-[#0F1829] to-[#070C16] text-white">
-        {/* Desktop-specific background glow */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-          <div className="absolute top-[-10%] left-[-10%] size-[500px] rounded-full bg-[#1f4068]/15 blur-[130px]" />
-          <div className="absolute bottom-[-10%] right-[-10%] size-[600px] rounded-full bg-[#F4D03F]/5 blur-[150px]" />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 opacity-[0.12] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px]"
-          />
-        </div>
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-indigo-500/30 font-sans antialiased overflow-x-hidden relative">
+      {/* Background glow effects */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] rounded-full bg-indigo-500/10 blur-[130px]" />
+        <div className="absolute top-[30%] right-[-10%] w-[500px] h-[500px] rounded-full bg-emerald-500/5 blur-[150px]" />
+        <div className="absolute bottom-[-10%] left-[20%] w-[700px] h-[700px] rounded-full bg-blue-500/10 blur-[180px]" />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:24px_24px]"
+        />
+      </div>
 
-        {/* Brand Header and Main content wrapped together for tight vertical spacing */}
-        <div className="space-y-10 z-10">
-          {/* Top Header Logo (Inline & left-aligned) */}
-          <motion.div
-            animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-3"
-            initial={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.4 }}
-          >
-            <Link className="inline-flex items-center gap-3 group" href="/">
-              <div className="size-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-[#F4D03F] shadow-lg transition-transform group-hover:scale-105 group-hover:rotate-2 p-2.5 font-bold text-xs">
-                TF
-              </div>
-              <div className="flex flex-col justify-center">
-                <span className="font-bold text-base tracking-widest text-white leading-none uppercase">
-                  TitanForge
-                </span>
-                <span className="text-[9.5px] font-semibold text-[#F4D03F] tracking-widest mt-1.5 leading-none uppercase">
-                  AI Business Growth Operating System
-                </span>
-              </div>
-            </Link>
-          </motion.div>
-
-          {/* Safeguards values content */}
-          <div className="max-w-md space-y-5">
-            <motion.div
-              animate={{ opacity: 1, x: 0 }}
-              className="space-y-3"
-              initial={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-            >
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/10 bg-white/5 text-[9px] font-bold uppercase tracking-wider text-[#F4D03F]">
-                <Target className="size-3" />
-                <span>Enterprise Growth Blueprint</span>
-              </div>
-              <h2 className="text-3xl font-bold tracking-tight leading-tight">
-                A Structured System for Business Growth.
-              </h2>
-              <p className="text-sm text-slate-350 leading-relaxed font-normal">
-                TitanForge connects corporate offices with verified growth telemetry for structural alignment. Simulate pricing models, check cash runtimes, and debate business strategies.
-              </p>
-            </motion.div>
-
-            {/* Checklist */}
-            <motion.div
-              animate={{ opacity: 1 }}
-              className="space-y-3 pt-4 border-t border-white/10"
-              initial={{ opacity: 0 }}
-              transition={{ duration: 0.4, delay: 0.2 }}
-            >
-              {[
-                "Verified corporate data twin feeds only",
-                "Sandbox model playground for resource runways",
-                "Decentralized agent oversight and debate approvals",
-                "Cumulative performance telemetry loop"
-              ].map((text) => (
-                <div className="flex items-start gap-3" key={text}>
-                  <CheckCircle2 className="size-4.5 text-[#F4D03F] shrink-0 mt-0.5" />
-                  <span className="text-sm text-slate-355 font-normal leading-relaxed">
-                    {text}
-                  </span>
-                </div>
-              ))}
-            </motion.div>
+      {/* Top Navigation */}
+      <header className="bg-slate-900/40 border-b border-white/5 px-6 py-4 flex justify-between items-center backdrop-blur-md relative z-10">
+        <div className="flex items-center gap-3">
+          <div className="size-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-indigo-400 font-extrabold text-sm shadow-lg">
+            TF
+          </div>
+          <div className="flex flex-col justify-center">
+            <span className="font-bold text-sm tracking-widest text-white leading-none uppercase">
+              TitanForge
+            </span>
+            <span className="text-[8px] font-semibold text-indigo-400 tracking-widest mt-1 leading-none uppercase">
+              AI Growth Operating System
+            </span>
           </div>
         </div>
-
-        {/* Footer info */}
-        <motion.div
-          animate={{ opacity: 1 }}
-          className="text-[10px] text-slate-400 font-medium flex flex-wrap items-center gap-1.5 z-10 mt-8"
-          initial={{ opacity: 0 }}
-          transition={{ duration: 0.4, delay: 0.3 }}
-        >
-          <span>TitanForge Platform</span>
-          <span className="text-white/20">•</span>
-          <span>Corporate Portal V1</span>
-        </motion.div>
-      </div>
-
-      {/* RIGHT COLUMN: FORM CARD CONTAINER */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 lg:p-16 z-10 bg-[#F3F6FA] text-[#0F172A]">
-        {/* Width-restrained wrapper containing the card */}
-        <div className="w-full max-w-[420px]">
-          {/* Container Card */}
-          <motion.div
-            animate={{ opacity: 1, y: 0 }}
-            className="w-full rounded-3xl border border-[#E2E8F0] bg-white p-8 sm:p-10 shadow-xl space-y-6 text-[#0F172A]"
-            initial={{ opacity: 0, y: 15 }}
-            transition={{ duration: 0.4 }}
+        <div className="flex items-center gap-4">
+          <Link
+            href="/login"
+            className="text-xs font-semibold text-slate-400 hover:text-white transition-colors"
           >
-            {/* Header branding */}
-            <div className="text-left space-y-2">
-              {/* Logo for Mobile only */}
-              <div className="lg:hidden flex items-center gap-2 mb-4">
-                <div className="size-8 rounded-lg bg-[#1F4068] flex items-center justify-center text-[#F4D03F] font-bold text-xs">
-                  TF
-                </div>
-                <span className="font-bold text-xs tracking-widest text-[#0F172A]">
-                  TITANFORGE
-                </span>
-              </div>
-
-              <h1 className="text-2xl font-bold text-[#0F172A] tracking-tight leading-tight">
-                Sign In to TitanForge
-              </h1>
-              <p className="text-sm text-[#64748B] font-medium leading-relaxed">
-                Access your simulated twin or orchestrate automated board sessions.
-              </p>
-            </div>
-
-            {error && (
-              <div className="p-3 bg-red-500/5 border border-red-500/10 text-red-500 text-xs font-semibold rounded-lg text-center">
-                {error}
-              </div>
-            )}
-
-            {/* Credentials Form */}
-            <form className="space-y-4 pt-1" onSubmit={handleLogin}>
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
-                  Work Email Address
-                </label>
-                <input
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl h-10 px-3 text-sm placeholder-[#94A3B8] placeholder:text-xs text-[#0F172A] focus:outline-none focus:border-[#F4D03F]/80 focus:ring-2 focus:ring-[#F4D03F]/10 transition-all"
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. name@company.com"
-                  type="email"
-                  value={email}
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#64748B] uppercase tracking-wider">
-                  Password
-                </label>
-                <input
-                  className="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl h-10 px-3 text-sm placeholder-[#94A3B8] placeholder:text-xs text-[#0F172A] focus:outline-none focus:border-[#F4D03F]/80 focus:ring-2 focus:ring-[#F4D03F]/10 transition-all"
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  type="password"
-                  value={password}
-                  required
-                />
-              </div>
-
-              <button
-                className="w-full text-sm font-semibold rounded-xl h-10.5 bg-[#F4D03F] text-[#070C16] hover:bg-[#F4D03F]/90 hover:-translate-y-0.5 active:scale-[0.98] transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-md shadow-primary/10 mt-6 font-bold"
-                disabled={isLoading}
-                type="submit"
-              >
-                {isLoading ? "Signing In..." : "Sign In to Account"}
-              </button>
-            </form>
-
-            {/* Signup anchor */}
-            <div className="text-center pt-1">
-              <p className="text-sm text-[#64748B] font-medium">
-                Don't have an account?{" "}
-                <Link
-                  className="text-amber-600 hover:underline font-bold transition-all"
-                  href="/register"
-                >
-                  Register here
-                </Link>
-              </p>
-            </div>
-
-          </motion.div>
+            Sign In
+          </Link>
+          <Link
+            href="/register"
+            className="px-4 py-2 text-xs font-bold bg-white text-slate-950 hover:bg-white/90 rounded-lg transition-all shadow-md active:scale-95"
+          >
+            Get Started
+          </Link>
         </div>
-      </div>
+      </header>
+
+      {/* Hero Section */}
+      <section className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 py-20 text-center max-w-4xl mx-auto space-y-8">
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/5 text-[10px] font-bold uppercase tracking-wider text-indigo-400"
+        >
+          <Sparkles className="size-3.5" />
+          <span>Meet Your AI Business Consultant</span>
+        </motion.div>
+
+        <motion.h1
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="text-4xl sm:text-6xl font-black tracking-tight leading-none bg-gradient-to-r from-white via-slate-100 to-slate-400 bg-clip-text text-transparent"
+        >
+          Continuous Strategy. <br />
+          <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+            Deterministic Growth.
+          </span>
+        </motion.h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+          className="text-sm sm:text-base text-slate-400 max-w-xl mx-auto leading-relaxed"
+        >
+          TitanForge constructs a unified Growth Digital Twin of your business, executing simulations, coordinating board consensus debate loops, and auditing commercial gaps.
+        </motion.p>
+
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+          className="flex flex-col sm:flex-row gap-4 justify-center items-center pt-4"
+        >
+          <Link
+            href="/register"
+            className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-indigo-600 to-indigo-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 border border-indigo-500/20 hover:from-indigo-500 hover:to-indigo-400 hover:shadow-lg hover:shadow-indigo-500/10 active:scale-95 transition-all"
+          >
+            <span>Meet your AI Consultant</span>
+            <ArrowRight className="size-4" />
+          </Link>
+          <Link
+            href="/login"
+            className="w-full sm:w-auto px-8 py-3.5 bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 text-slate-300 font-bold rounded-xl text-xs flex items-center justify-center transition-all"
+          >
+            Access Portal
+          </Link>
+        </motion.div>
+      </section>
+
+      {/* Feature Grid */}
+      <section className="relative z-10 max-w-6xl mx-auto px-6 py-20 border-t border-white/5 w-full">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white/5 border border-white/5 rounded-2xl p-6 space-y-4 hover:border-indigo-500/20 transition-all group backdrop-blur-sm">
+            <div className="size-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:scale-110 transition-transform">
+              <Compass className="size-5" />
+            </div>
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">AI Discovery Workspace</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Ditch static forms. Embark on a natural, contextual dialogue that maps pricing structures, target customer segments, and organizational milestones.
+            </p>
+          </div>
+
+          <div className="bg-white/5 border border-white/5 rounded-2xl p-6 space-y-4 hover:border-emerald-500/20 transition-all group backdrop-blur-sm">
+            <div className="size-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition-transform">
+              <Layers className="size-5" />
+            </div>
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Growth Digital Twin</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Ingest business blueprints, marketing PDFs, and websites in the background. Watch your Business Twin grow as details integrate in real-time.
+            </p>
+          </div>
+
+          <div className="bg-white/5 border border-white/5 rounded-2xl p-6 space-y-4 hover:border-purple-500/20 transition-all group backdrop-blur-sm">
+            <div className="size-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 group-hover:scale-110 transition-transform">
+              <Cpu className="size-5" />
+            </div>
+            <h3 className="text-sm font-bold text-white uppercase tracking-wider">Growth Engines</h3>
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Execute playbooks across Strategy, Marketing, Sales, Analytics, and Customer Success modules. Validate metrics against automated board consensus loops.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-white/5 bg-slate-900/20 py-8 text-center text-[10px] text-slate-500 z-10">
+        <p>© 2026 TitanForge Platform. All Rights Reserved. V14.5 Enterprise Consulting Suite.</p>
+      </footer>
     </div>
   );
 }

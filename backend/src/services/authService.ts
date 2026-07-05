@@ -63,7 +63,7 @@ export class AuthService {
         passwordHash,
         role: Role.OWNER,
         organizationId: organization.id,
-        emailVerified: false,
+        emailVerified: true,
         verificationToken,
       },
     });

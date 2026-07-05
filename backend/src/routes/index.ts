@@ -13,6 +13,7 @@ import { salesRouter } from './salesRoutes';
 import analyticsRouter from './analyticsRoutes';
 import { customerSuccessRouter } from './customerSuccessRoutes';
 import { executiveBoardRouter } from './executiveBoardRoutes';
+import systemRoutes from './systemRoutes';
 
 const router = Router();
 
@@ -30,6 +31,7 @@ router.use('/sales', salesRouter);
 router.use('/analytics', analyticsRouter);
 router.use('/customer-success', customerSuccessRouter);
 router.use('/executive-board', executiveBoardRouter);
+router.use('/system', systemRoutes);
 
 
 

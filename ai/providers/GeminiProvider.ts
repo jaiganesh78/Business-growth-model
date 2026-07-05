@@ -99,10 +99,32 @@ export class GeminiProvider implements LLMProvider {
     // Check prompts to return realistic mock JSON if needed
     if (request.jsonMode || request.userPrompt.toLowerCase().includes('json')) {
       const userPrompt = request.userPrompt.toLowerCase();
+      console.log(`[GeminiProvider Mock] Incoming prompt length: ${userPrompt.length}, jsonMode: ${request.jsonMode}`);
+      console.log(`[GeminiProvider Mock] Prompt snippet: ${userPrompt.substring(0, 300).replace(/\n/g, ' ')}...`);
       const taskPart = userPrompt.includes('task:') ? userPrompt.split('task:')[1] : userPrompt;
 
+      // Strategy Engine Mocks (Placed at top to avoid shadowing from generic opportunities/risks/recommendations matches)
+      if (userPrompt.includes('"recommendations":') || userPrompt.includes('expectedkpiimpact') || userPrompt.includes('affectedkpis')) {
+        if (userPrompt.includes('original json zod contract') || userPrompt.includes('improve the recommendation')) {
+          mockText = JSON.stringify(this.getMockRecommendations().recommendations[0]);
+        } else {
+          mockText = JSON.stringify(this.getMockRecommendations());
+        }
+      } else if (userPrompt.includes('recommendedpositioning') || userPrompt.includes('uniquevalueproposition')) {
+        mockText = JSON.stringify(this.getMockPositioning());
+      } else if (userPrompt.includes('swot') || (userPrompt.includes('strengths') && !userPrompt.includes('competitors'))) {
+        mockText = JSON.stringify(this.getMockSwot());
+      } else if (userPrompt.includes('"competitors":') || userPrompt.includes('competitoranalysis') || (userPrompt.includes('competitors') && !userPrompt.includes('recommendations'))) {
+        mockText = JSON.stringify(this.getMockCompetitors());
+      } else if (userPrompt.includes('suggestedpricingstrategy') || userPrompt.includes('pricingoptions') || userPrompt.includes('pricingopportunities') || userPrompt.includes('pricingevaluation')) {
+        mockText = JSON.stringify(this.getMockPricing());
+      } else if (userPrompt.includes('expectedimpact') && userPrompt.includes('dependencies') && userPrompt.includes('opportunities')) {
+        mockText = JSON.stringify(this.getMockOpportunities());
+      } else if (userPrompt.includes('market research') || userPrompt.includes('marketoverview')) {
+        mockText = JSON.stringify(this.getMockMarketResearch());
+      }
       // Executive Board Mocks — Sprint 13
-      if (userPrompt.includes('executiverecommendationsschema') || userPrompt.includes('dependencyanalysisgraphnode') || userPrompt.includes('engine recommendations')) {
+      else if (userPrompt.includes('executiverecommendationsschema') || userPrompt.includes('dependencyanalysisgraphnode') || userPrompt.includes('engine recommendations')) {
         mockText = JSON.stringify(this.getMockExecutiveRecommendations());
       } else if (userPrompt.includes('executiveconflictsschema') || userPrompt.includes('conflictdetectiongraphnode')) {
         mockText = JSON.stringify(this.getMockExecutiveConflicts());
@@ -164,13 +186,13 @@ export class GeminiProvider implements LLMProvider {
         } else {
           mockText = JSON.stringify(this.getMockAnalyticsRecommendations());
         }
-      } else if (userPrompt.includes('ceosummary') || userPrompt.includes('narrative') || userPrompt.includes('board summary') || userPrompt.includes('quarterly summaries')) {
+      } else if (userPrompt.includes('ceosummary') || (userPrompt.includes('narrative') && !userPrompt.includes('brandnarrative')) || userPrompt.includes('board summary') || userPrompt.includes('quarterly summaries')) {
         mockText = JSON.stringify(this.getMockExecutiveInsight());
       } else if (userPrompt.includes('risks') && (userPrompt.includes('mitigation') || userPrompt.includes('businessimpact') || userPrompt.includes('severity'))) {
         mockText = JSON.stringify(this.getMockBusinessRisks());
       } else if (userPrompt.includes('opportunities') && (userPrompt.includes('expectedimpact') || userPrompt.includes('quick wins'))) {
         mockText = JSON.stringify(this.getMockBusinessOpportunities());
-      } else if (userPrompt.includes('competitiveposition') || userPrompt.includes('differentiators')) {
+      } else if (userPrompt.includes('competitiveposition') || (userPrompt.includes('differentiators') && !userPrompt.includes('competitors') && !userPrompt.includes('uniquevalueproposition') && !userPrompt.includes('recommendedpositioning'))) {
         mockText = JSON.stringify(this.getMockCompetitivePosition());
       } else if (userPrompt.includes('productreadiness') || userPrompt.includes('market readiness')) {
         mockText = JSON.stringify(this.getMockMarketReadiness());
@@ -273,30 +295,13 @@ export class GeminiProvider implements LLMProvider {
       } else if (userPrompt.includes('expectedleads') && userPrompt.includes('sqlcount')) {
         mockText = JSON.stringify(this.getMockLeadForecast());
       }
-      // Strategy Engine Mocks
-      else if (userPrompt.includes('swot') || userPrompt.includes('strengths')) {
-        mockText = JSON.stringify(this.getMockSwot());
-      } else if (userPrompt.includes('competitors') || userPrompt.includes('differentiator')) {
-        mockText = JSON.stringify(this.getMockCompetitors());
-      } else if (userPrompt.includes('suggestedpricingstrategy') || userPrompt.includes('pricingoptions')) {
-        mockText = JSON.stringify(this.getMockPricing());
-      } else if (userPrompt.includes('recommendedpositioning') || userPrompt.includes('uniquevalueproposition')) {
-        mockText = JSON.stringify(this.getMockPositioning());
-      } else if (userPrompt.includes('expectedimpact') && userPrompt.includes('dependencies') && userPrompt.includes('opportunities')) {
-        mockText = JSON.stringify(this.getMockOpportunities());
-      } else if (userPrompt.includes('"recommendations":') || userPrompt.includes('expectedkpiimpact') || userPrompt.includes('affectedkpis')) {
-        if (userPrompt.includes('original json zod contract') || userPrompt.includes('improve the recommendation')) {
-          mockText = JSON.stringify(this.getMockRecommendations().recommendations[0]);
-        } else {
-          mockText = JSON.stringify(this.getMockRecommendations());
-        }
-      } else if (userPrompt.includes('market research') || userPrompt.includes('marketoverview')) {
-        mockText = JSON.stringify(this.getMockMarketResearch());
-      } else {
+      // Strategy Engine Mocks relocated to top to avoid shadowing
+      else {
         mockText = JSON.stringify({ success: true, mocked: true, explanation: 'Generic mock JSON' });
       }
     }
 
+    console.log(`[GeminiProvider Mock] Selected mock response length: ${mockText.length}, snippet: ${mockText.substring(0, 150)}`);
     return {
       text: mockText,
       json: request.jsonMode ? JSON.parse(mockText) : undefined,

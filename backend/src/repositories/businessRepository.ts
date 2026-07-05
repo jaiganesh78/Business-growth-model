@@ -4,42 +4,40 @@ import { Business, BusinessStatus, Prisma } from '@prisma/client';
 export class BusinessRepository {
   // Initialize a new investigation
   async create(organizationId: string, name: string): Promise<Business> {
-    return prisma.$transaction(async (tx) => {
-      // 1. Create Business
-      const business = await tx.business.create({
-        data: {
-          organizationId,
-          name,
-          status: BusinessStatus.DRAFT,
-        },
-      });
-
-      // 2. Initialize Discovery Progress
-      await tx.discoveryProgress.create({
-        data: {
-          businessId: business.id,
-        },
-      });
-
-      // 3. Initialize Business Profile & Identity
-      await tx.businessProfile.create({
-        data: {
-          businessId: business.id,
-          summary: '',
-          vision: '',
-          mission: '',
-        },
-      });
-
-      await tx.businessIdentity.create({
-        data: {
-          businessId: business.id,
-          legalName: name,
-        },
-      });
-
-      return business;
+    // 1. Create Business
+    const business = await prisma.business.create({
+      data: {
+        organizationId,
+        name,
+        status: BusinessStatus.DRAFT,
+      },
     });
+
+    // 2. Initialize Discovery Progress
+    await prisma.discoveryProgress.create({
+      data: {
+        businessId: business.id,
+      },
+    });
+
+    // 3. Initialize Business Profile & Identity
+    await prisma.businessProfile.create({
+      data: {
+        businessId: business.id,
+        summary: '',
+        vision: '',
+        mission: '',
+      },
+    });
+
+    await prisma.businessIdentity.create({
+      data: {
+        businessId: business.id,
+        legalName: name,
+      },
+    });
+
+    return business;
   }
 
   // Find business summary (including all sub-entities)

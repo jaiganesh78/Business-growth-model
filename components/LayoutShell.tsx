@@ -45,33 +45,26 @@ interface SidebarItem {
 
 const navItems: SidebarItem[] = [
   { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Discovery Flow', href: '/discovery', icon: Compass },
-  {
-    name: 'Business Strategy',
-    href: '#',
-    icon: Briefcase,
-    subItems: [
-      { name: 'Executive Dashboard', href: '/business/executive-dashboard' },
-      { name: 'KPI Analytics', href: '/business/analytics' },
-      { name: 'Business Timeline', href: '/business/timeline' },
-    ]
-  },
+  { name: 'Business Discovery', href: '/onboarding', icon: Compass },
+  { name: 'Knowledge Center', href: '/settings/knowledge', icon: Database },
+  { name: 'Divider_1', href: '#', icon: () => null },
   {
     name: 'Growth Engines',
     href: '#',
     icon: Target,
     subItems: [
-      { name: 'Strategy Engine', href: '/strategy' },
-      { name: 'Marketing Engine', href: '/marketing' },
+      { name: 'Strategy', href: '/strategy' },
+      { name: 'Marketing', href: '/marketing' },
       { name: 'Lead Generation', href: '/leads' },
-      { name: 'Sales Engine', href: '/sales' },
-      { name: 'Analytics Engine', href: '/analytics' },
+      { name: 'Sales', href: '/sales' },
+      { name: 'Analytics', href: '/analytics' },
       { name: 'Customer Success', href: '/customer-success' },
     ]
   },
-  { name: 'AI Workspace', href: '/ai-workspace', icon: Cpu },
+  { name: 'Divider_2', href: '#', icon: () => null },
+  { name: 'Executive Board', href: '/dashboard', icon: Cpu },
   {
-    name: 'Settings & Assets',
+    name: 'Settings',
     href: '#',
     icon: Settings,
     subItems: [
@@ -79,7 +72,6 @@ const navItems: SidebarItem[] = [
       { name: 'Uploaded Documents', href: '/settings/documents' },
       { name: 'Website Crawler', href: '/settings/website' },
       { name: 'Knowledge Review', href: '/settings/review' },
-      { name: 'Knowledge Center', href: '/settings/knowledge' }
     ]
   }
 ];
@@ -257,6 +249,11 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
         {/* Navigation Items */}
         <nav className="flex-1 py-4 px-3 overflow-y-auto space-y-1">
           {navItems.map((item) => {
+            if (item.name.startsWith('Divider')) {
+              return (
+                <div key={item.name} className={`border-t border-white/5 my-2 ${sidebarCollapsed ? 'mx-auto w-8' : 'mx-2'}`} />
+              );
+            }
             const hasSub = !!item.subItems;
             const isSubOpen = activeSubmenu === item.name;
             const Icon = item.icon;
@@ -563,6 +560,11 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
 
               <nav className="flex-1 py-4 space-y-1.5 overflow-y-auto">
                 {navItems.map((item) => {
+                  if (item.name.startsWith('Divider')) {
+                    return (
+                      <div key={item.name} className="border-t border-white/5 my-2 mx-2" />
+                    );
+                  }
                   const hasSub = !!item.subItems;
                   const isSubOpen = activeSubmenu === item.name;
                   const Icon = item.icon;
