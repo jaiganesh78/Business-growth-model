@@ -67,7 +67,29 @@ router.post('/chat/respond', async (req, res, next) => {
 // POST /api/discovery/chat/skip - Skip onboarding, mark incomplete, return empty Growth Twin
 router.post('/chat/skip', async (req, res, next) => {
   try {
-    const { businessId } = req.body;
+    let { businessId } = req.body;
+    
+    if (!businessId && req.user) {
+      // Look for any existing business in the user's organization
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.userId },
+        include: { organization: { include: { businesses: true } } }
+      });
+      if (user && user.organization.businesses.length > 0) {
+        businessId = user.organization.businesses[0].id;
+      } else if (user) {
+        // Auto-create business if none exists yet
+        const business = await prisma.business.create({
+          data: {
+            name: 'My Business',
+            organizationId: user.organizationId,
+            status: 'DRAFT'
+          }
+        });
+        businessId = business.id;
+      }
+    }
+
     if (!businessId) {
       throw new AppError('Business ID is required.', 400, 'VALIDATION_ERROR');
     }

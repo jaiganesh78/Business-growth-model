@@ -115,11 +115,12 @@ export default function DashboardPage() {
       if (sessionRes.ok) {
         const sessionData = await sessionRes.json();
         if (sessionData.success) {
+          const bizId = sessionData.data.businessId;
           setOnboardingCompleted(sessionData.data.onboardingCompleted);
-          setBusinessId(sessionData.data.businessId);
+          setBusinessId(bizId);
 
           // Get discovery state telemetry scores
-          const stateRes = await fetch(`/api/discovery/${sessionData.data.businessId}/state`);
+          const stateRes = await fetch(`/api/discovery/${bizId}/state`);
           if (stateRes.ok) {
             const stateData = await stateRes.json();
             if (stateData.success) {
@@ -132,45 +133,45 @@ export default function DashboardPage() {
             setLoading(false);
             return; 
           }
-        }
-      }
 
-      // Fetch Board data if onboarding is complete
-      const runRes = await fetch(`/api/executive-board/run/mock-business-id`, { method: 'POST' });
-      if (runRes.ok) {
-        const runData = await runRes.json();
-        if (runData.success) {
-          setBrief(runData.brief);
-          setRecommendations(runData.recommendations || []);
-          setConflicts(runData.conflicts || []);
-          setConsensus(runData.consensus || []);
-        }
-      }
+          // Fetch Board data if onboarding is complete
+          const runRes = await fetch(`/api/executive-board/run/${bizId}`, { method: 'POST' });
+          if (runRes.ok) {
+            const runData = await runRes.json();
+            if (runData.success) {
+              setBrief(runData.brief);
+              setRecommendations(runData.recommendations || []);
+              setConflicts(runData.conflicts || []);
+              setConsensus(runData.consensus || []);
+            }
+          }
 
-      // Fetch KPI Tree
-      const treeRes = await fetch(`/api/executive-board/kpi-tree/mock-business-id`);
-      if (treeRes.ok) {
-        const treeData = await treeRes.json();
-        if (treeData.success) {
-          setKpiTree(treeData.tree);
-        }
-      }
+          // Fetch KPI Tree
+          const treeRes = await fetch(`/api/executive-board/kpi-tree/${bizId}`);
+          if (treeRes.ok) {
+            const treeData = await treeRes.json();
+            if (treeData.success) {
+              setKpiTree(treeData.tree);
+            }
+          }
 
-      // Fetch Roadmap
-      const roadmapRes = await fetch(`/api/executive-board/roadmap/mock-business-id`);
-      if (roadmapRes.ok) {
-        const roadmapData = await roadmapRes.json();
-        if (roadmapData.success) {
-          setRoadmap(roadmapData.roadmap || []);
-        }
-      }
+          // Fetch Roadmap
+          const roadmapRes = await fetch(`/api/executive-board/roadmap/${bizId}`);
+          if (roadmapRes.ok) {
+            const roadmapData = await roadmapRes.json();
+            if (roadmapData.success) {
+              setRoadmap(roadmapData.roadmap || []);
+            }
+          }
 
-      // Fetch Operating Plan
-      const planRes = await fetch(`/api/executive-board/plan/mock-business-id`);
-      if (planRes.ok) {
-        const planData = await planRes.json();
-        if (planData.success) {
-          setOperatingPlan(planData.plan);
+          // Fetch Operating Plan
+          const planRes = await fetch(`/api/executive-board/plan/${bizId}`);
+          if (planRes.ok) {
+            const planData = await planRes.json();
+            if (planData.success) {
+              setOperatingPlan(planData.plan);
+            }
+          }
         }
       }
     } catch (err) {
@@ -181,11 +182,11 @@ export default function DashboardPage() {
   };
 
   const handleSimulate = async () => {
-    if (!simCommand.trim()) return;
+    if (!simCommand.trim() || !businessId) return;
     setSimulating(true);
     setSimulationResult(null);
     try {
-      const res = await fetch(`/api/executive-board/simulate/mock-business-id`, {
+      const res = await fetch(`/api/executive-board/simulate/${businessId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: simCommand })

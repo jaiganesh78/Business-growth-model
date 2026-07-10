@@ -150,7 +150,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       // Authenticated user checks
       if (!user.onboardingCompleted) {
-        if (!pathname.startsWith('/onboarding')) {
+        if (!pathname.startsWith('/onboarding') && pathname !== '/dashboard') {
           router.push('/onboarding');
         }
       } else {
